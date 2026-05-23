@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA传奇球星数据中心</title>
+    <style>
+        /* ========== Reset & Base ========== */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #f5f5f7;
+            color: #1d1d1f;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ========== Container ========== */
+        .container { max-width: 1200px; margin: 0 auto; padding: 48px 32px 80px; }
+
+        /* ========== Header ========== */
+        .page-header { text-align: center; margin-bottom: 56px; }
+        .page-header h1 {
+            font-size: 48px; font-weight: 700; letter-spacing: -0.02em;
+            color: #1d1d1f; margin-bottom: 8px;
+        }
+        .page-header .subtitle {
+            font-size: 16px; color: #86868b; font-weight: 400;
+            letter-spacing: 0.01em;
+        }
+
+        /* ========== Segmented Control (Apple style) ========== */
+        .segmented-control {
+            display: flex; justify-content: center; margin-bottom: 48px;
+        }
+        .segmented-control-inner {
+            display: flex; background: #e8e8ed; border-radius: 9px;
+            padding: 2px; gap: 0;
+        }
+        .seg-btn {
+            padding: 8px 28px; border: none; background: transparent; color: #86868b;
+            font-size: 14px; font-weight: 500; cursor: pointer; border-radius: 7px;
+            transition: all 0.25s ease; font-family: inherit; letter-spacing: 0.01em;
+        }
+        .seg-btn.active {
+            background: #ffffff; color: #1d1d1f;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .seg-btn:hover:not(.active) { color: #1d1d1f; }
+
+        /* ========== Players Grid ========== */
+        .players-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 24px; margin-bottom: 48px;
+        }
+
+        /* ========== Player Card ========== */
+        .player-card {
+            background: #ffffff; border-radius: 20px; padding: 36px 32px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            transition: all 0.3s ease; position: relative;
+            border: 1.5px solid transparent;
+        }
+        .player-card:hover {
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+        .player-card.selected {
+            border-color: #1d1d1f;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        }
+
+        .player-header { display: flex; align-items: center; margin-bottom: 28px; }
+        .player-avatar {
+            width: 56px; height: 56px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; font-weight: 600; color: #fff;
+            margin-right: 16px; flex-shrink: 0;
+        }
+        .jordan .player-avatar { background: linear-gradient(135deg, #c8102e, #8b1a2b); }
+        .kobe .player-avatar { background: linear-gradient(135deg, #552583, #8b5cf6); }
+        .lebron .player-avatar { background: linear-gradient(135deg, #552a0e, #fdbb30); }
+
+        .player-info h2 { font-size: 22px; font-weight: 600; color: #1d1d1f; margin-bottom: 2px; }
+        .player-info span { font-size: 14px; color: #86868b; }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px;
+        }
+        .stat-item {
+            background: #f5f5f7; padding: 16px 8px; border-radius: 12px; text-align: center;
+        }
+        .stat-value { font-size: 26px; font-weight: 500; color: #1d1d1f; letter-spacing: -0.01em; }
+        .stat-label { font-size: 12px; color: #86868b; margin-top: 4px; font-weight: 400; }
+
+        /* Honors */
+        .honors-section { margin-bottom: 20px; }
+        .honors-title { font-size: 13px; color: #86868b; margin-bottom: 10px; font-weight: 500; }
+        .honors-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .honor-tag {
+            background: #f5f5f7; color: #515154; padding: 4px 12px;
+            border-radius: 6px; font-size: 12px; font-weight: 400;
+        }
+
+        /* Yearly Data Button */
+        .yearly-btn {
+            width: 100%; padding: 10px; border: 1px solid #e8e8ed;
+            background: #ffffff; color: #515154; border-radius: 10px; cursor: pointer;
+            font-size: 13px; font-weight: 500; transition: all 0.2s; font-family: inherit;
+        }
+        .yearly-btn:hover { background: #f5f5f7; border-color: #d2d2d7; }
+
+        .yearly-table-wrap {
+            max-height: 0; overflow: hidden; transition: max-height 0.45s ease;
+            margin-top: 0;
+        }
+        .yearly-table-wrap.open { max-height: 2000px; margin-top: 16px; }
+
+        .yearly-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .yearly-table th, .yearly-table td {
+            padding: 8px 6px; text-align: center; border-bottom: 1px solid #f0f0f2;
+            color: #515154;
+        }
+        .yearly-table th {
+            background: #f5f5f7; color: #1d1d1f; font-weight: 600;
+            position: sticky; top: 0;
+        }
+        .yearly-table tr:hover { background: #fafafa; }
+        .yearly-table .career-row { background: #f5f5f7; font-weight: 600; color: #1d1d1f; }
+
+        /* ========== Comparison Section ========== */
+        .comparison-section {
+            background: #ffffff; border-radius: 20px; padding: 40px 36px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04); margin-bottom: 48px;
+        }
+        .comparison-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 28px; flex-wrap: wrap; gap: 16px;
+        }
+        .comparison-header h2 { font-size: 22px; font-weight: 600; color: #1d1d1f; }
+
+        /* Compare Checkbox (Apple style) */
+        .compare-select { display: flex; gap: 8px; flex-wrap: wrap; }
+        .compare-checkbox {
+            display: flex; align-items: center; gap: 8px; cursor: pointer;
+            padding: 8px 16px; border: 1.5px solid #e8e8ed; border-radius: 10px;
+            transition: all 0.2s; font-size: 13px; font-weight: 500; color: #515154;
+            user-select: none;
+        }
+        .compare-checkbox:hover { border-color: #d2d2d7; background: #fafafa; }
+        .compare-checkbox.checked { border-color: #1d1d1f; background: #f5f5f7; color: #1d1d1f; }
+        .compare-checkbox input { display: none; }
+        .checkmark {
+            width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #c7c7cc;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; flex-shrink: 0;
+        }
+        .compare-checkbox.checked .checkmark {
+            background: #1d1d1f; border-color: #1d1d1f;
+        }
+        .checkmark svg { display: none; }
+        .compare-checkbox.checked .checkmark svg { display: block; }
+
+        /* Tabs (Muji style) */
+        .muji-tabs {
+            display: flex; gap: 0; margin-bottom: 24px;
+            border-bottom: 1px solid #e8e8ed;
+        }
+        .muji-tab {
+            padding: 12px 24px; cursor: pointer; font-size: 14px; font-weight: 500;
+            color: #86868b; transition: all 0.2s; border-bottom: 2px solid transparent;
+            margin-bottom: -1px; font-family: inherit;
+        }
+        .muji-tab.active { color: #1d1d1f; border-bottom-color: #1d1d1f; }
+        .muji-tab:hover:not(.active) { color: #515154; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .chart-container { position: relative; height: 400px; margin-top: 8px; }
+        canvas { width: 100% !important; height: 100% !important; }
+
+        /* Comparison Table */
+        .compare-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .compare-table th, .compare-table td {
+            padding: 12px 16px; text-align: center; border-bottom: 1px solid #f0f0f2;
+        }
+        .compare-table th {
+            background: #f5f5f7; color: #1d1d1f; font-weight: 600;
+            font-size: 13px;
+        }
+        .compare-table tr:hover { background: #fafafa; }
+        .winner { color: #1d1d1f; font-weight: 700; }
+        .winner::after { content: ' ★'; font-size: 12px; }
+
+        /* ========== Verdict Section ========== */
+        .verdict-section {
+            background: #ffffff; border-radius: 20px; padding: 48px 40px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04); margin-bottom: 48px;
+            border-left: 4px solid #1d1d1f;
+        }
+        .verdict-label {
+            font-size: 13px; font-weight: 600; color: #86868b;
+            letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 12px;
+        }
+        .verdict-section h2 {
+            font-size: 36px; font-weight: 300; letter-spacing: -0.02em;
+            color: #1d1d1f; margin-bottom: 16px; line-height: 1.3;
+        }
+        .verdict-reason {
+            font-size: 15px; line-height: 1.8; color: #515154; max-width: 100%;
+        }
+        .verdict-reason p { margin-bottom: 12px; }
+        .verdict-reason strong { color: #1d1d1f; font-weight: 600; }
+
+        /* ========== Advantages Section ========== */
+        .advantages-section {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px; margin-bottom: 48px;
+        }
+        .adv-card {
+            background: #ffffff; border-radius: 20px; padding: 32px 28px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            border-top: 6px solid #e8e8ed; transition: all 0.3s;
+        }
+        .adv-card:hover { box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
+        .adv-card.jordan { border-top-color: #c8102e; }
+        .adv-card.kobe { border-top-color: #552583; }
+        .adv-card.lebron { border-top-color: #fdbb30; }
+
+        .adv-card h3 { font-size: 18px; font-weight: 600; color: #1d1d1f; margin-bottom: 16px; }
+        .adv-card ul { list-style: none; }
+        .adv-card li {
+            padding: 8px 0; border-bottom: 1px solid #f0f0f2;
+            color: #515154; line-height: 1.6; font-size: 14px;
+        }
+        .adv-card li:last-child { border-bottom: none; }
+        .adv-card li strong { color: #1d1d1f; font-weight: 600; }
+
+        /* ========== Chat Section (inline, not fixed) ========== */
+        .chat-section {
+            background: #ffffff; border-radius: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            border: 1px solid #e8e8ed; overflow: hidden;
+        }
+        .chat-header {
+            padding: 20px 24px; border-bottom: 1px solid #f0f0f2;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .chat-avatar {
+            width: 36px; height: 36px; background: #f5f5f7; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 600; color: #515154;
+        }
+        .chat-header-info h3 { font-size: 15px; font-weight: 600; color: #1d1d1f; }
+        .chat-header-info p { font-size: 12px; color: #86868b; }
+
+        .chat-body { height: 280px; overflow-y: auto; padding: 20px 24px; }
+        .chat-message {
+            margin-bottom: 12px; padding: 10px 16px; border-radius: 12px;
+            max-width: 80%; font-size: 14px; line-height: 1.6; color: #1d1d1f;
+        }
+        .chat-message.bot {
+            background: #f5f5f7; margin-right: auto;
+            border-bottom-left-radius: 4px;
+        }
+        .chat-message.user {
+            background: #e8e8ed; margin-left: auto;
+            border-bottom-right-radius: 4px; text-align: right;
+        }
+
+        .quick-questions {
+            display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 16px;
+        }
+        .quick-q {
+            background: #f5f5f7; border: 1px solid #e8e8ed; padding: 6px 14px;
+            border-radius: 8px; font-size: 12px; cursor: pointer; transition: all 0.2s;
+            color: #515154; font-family: inherit;
+        }
+        .quick-q:hover { background: #e8e8ed; border-color: #d2d2d7; color: #1d1d1f; }
+
+        .chat-input-area {
+            padding: 16px 24px; border-top: 1px solid #f0f0f2;
+            display: flex; gap: 10px;
+        }
+        .chat-input {
+            flex: 1; padding: 10px 16px; border: 1.5px solid #e8e8ed;
+            border-radius: 10px; background: #fafafa; color: #1d1d1f;
+            outline: none; font-size: 14px; font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        .chat-input:focus { border-color: #1d1d1f; background: #fff; }
+        .chat-input::placeholder { color: #a1a1a6; }
+        .chat-send {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #1d1d1f; border: none; color: #fff; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; font-size: 16px; flex-shrink: 0;
+        }
+        .chat-send:hover { background: #515154; transform: scale(1.05); }
+
+        /* ========== Footer ========== */
+        .page-footer {
+            text-align: center; padding-top: 32px; color: #86868b;
+            font-size: 12px; border-top: 1px solid #e8e8ed; margin-top: 48px;
+        }
+
+        /* ========== Responsive ========== */
+        @media (max-width: 768px) {
+            .container { padding: 32px 20px 48px; }
+            .page-header h1 { font-size: 32px; }
+            .players-grid { grid-template-columns: 1fr; }
+            .advantages-section { grid-template-columns: 1fr; }
+            .comparison-section { padding: 24px 20px; }
+            .verdict-section { padding: 32px 24px; }
+            .verdict-section h2 { font-size: 26px; }
+            .player-card { padding: 28px 20px; }
+            .adv-card { padding: 24px 20px; }
+            .stats-grid { gap: 8px; }
+            .stat-value { font-size: 22px; }
+            .compare-checkbox { padding: 6px 12px; font-size: 12px; }
+            .seg-btn { padding: 6px 18px; font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="page-header">
+            <h1>NBA 传奇球星数据中心</h1>
+            <p class="subtitle">迈克尔·乔丹 · 科比·布莱恩特 · 勒布朗·詹姆斯 &nbsp;|&nbsp; 数据截至 2026 年 5 月</p>
+        </div>
+
+        <!-- Segmented Control -->
+        <div class="segmented-control">
+            <div class="segmented-control-inner">
+                <button class="seg-btn active" onclick="switchMode('regular', this)">常规赛</button>
+                <button class="seg-btn" onclick="switchMode('playoff', this)">季后赛</button>
+            </div>
+        </div>
+
+        <!-- Player Cards -->
+        <div class="players-grid" id="playersGrid"></div>
+
+        <!-- Comparison Section -->
+        <div class="comparison-section">
+            <div class="comparison-header">
+                <h2>数据对比</h2>
+                <div class="compare-select" id="compareSelect"></div>
+            </div>
+            <div class="muji-tabs">
+                <div class="muji-tab active" onclick="switchTab('chart', this)">图表</div>
+                <div class="muji-tab" onclick="switchTab('table', this)">数据表</div>
+                <div class="muji-tab" onclick="switchTab('radar', this)">雷达图</div>
+            </div>
+            <div class="tab-content active" id="chart-tab">
+                <div class="chart-container"><canvas id="barChart"></canvas></div>
+            </div>
+            <div class="tab-content" id="table-tab">
+                <table class="compare-table" id="compareTable"></table>
+            </div>
+            <div class="tab-content" id="radar-tab">
+                <div class="chart-container"><canvas id="radarChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Verdict -->
+        <div class="verdict-section">
+            <div class="verdict-label">Verdict</div>
+            <h2>历史最强球员：迈克尔·乔丹</h2>
+            <div class="verdict-reason">
+                <p style="margin-bottom:16px; color:#1d1d1f;">综合冠军数、总决赛胜率、个人荣誉、数据统治力与文化影响力，<strong>迈克尔·乔丹是 NBA 历史最强球员（GOAT）</strong>。</p>
+                <p><strong>核心依据：</strong>乔丹手握 6 座总冠军奖杯，且 6 次总决赛全部夺冠，夺冠率 100%，并 6 次荣膺总决赛 MVP（FMVP），这一成就至今无人能及。他拥有 10 届得分王头衔，生涯常规赛场均 30.1 分、季后赛场均 33.4 分均为历史顶尖水平，同时他还是唯一一位在后卫位置上获得最佳防守球员（DPOY）奖的球员，攻守两端均达到历史极致。</p>
+                <p style="margin-top:12px;"><strong>对比说明：</strong>勒布朗·詹姆斯在生涯 longevity、总数据累积（历史总得分王）和全面性上更为突出；科比·布莱恩特在技术细腻度、精神属性和后辈球员的影响力上独树一帜。但论及巅峰统治力、荣誉密度与总决赛不可战胜的神话，乔丹依然无可撼动。</p>
+            </div>
+        </div>
+
+        <!-- Advantages -->
+        <div class="advantages-section">
+            <div class="adv-card jordan">
+                <h3>迈克尔·乔丹的优势</h3>
+                <ul>
+                    <li><strong>无可匹敌的总决赛统治力：</strong>6 次进入总决赛，6 次夺冠，100% 胜率，每次夺冠都获得 FMVP。</li>
+                    <li><strong>历史级得分爆发力：</strong>10 次得分王（历史第一），常规赛场均 30.1 分，季后赛场均 33.4 分（历史第一）。</li>
+                    <li><strong>攻守一体天花板：</strong>后卫中唯一的 DPOY 得主，9 次防守一阵，兼具顶尖进攻与精英防守。</li>
+                    <li><strong>关键时刻杀手本能：</strong>无数次绝杀与关键球，将 "关键球" 能力刻入 NBA 文化基因。</li>
+                    <li><strong>文化影响力：</strong>将 NBA 推广至全球，Air Jordan 品牌与 "飞人" 形象成为篮球文化的代名词。</li>
+                </ul>
+            </div>
+            <div class="adv-card kobe">
+                <h3>科比·布莱恩特的优势</h3>
+                <ul>
+                    <li><strong>技术全面性历史顶尖：</strong>脚步、背身、投篮、低位、无球，技术包几乎没有死角，被众多现役球员奉为技术导师。</li>
+                    <li><strong>极致的竞争精神：</strong>"曼巴精神" 代表着永不服输、凌晨四点的训练态度，影响了一代球员的职业态度。</li>
+                    <li><strong>防守韧性与荣誉：</strong>9 次防守一阵，防守端的压迫感和持续性在分卫中仅次于乔丹。</li>
+                    <li><strong>高难度进攻大师：</strong>在极其困难的防守环境下创造投篮机会的能力历史罕见，单场 81 分为历史第二高分。</li>
+                    <li><strong>冠军基因：</strong>5 次总冠军，在奥尼尔离队后带领球队两连冠，展现了独立带队夺冠的能力。</li>
+                </ul>
+            </div>
+            <div class="adv-card lebron">
+                <h3>勒布朗·詹姆斯的优势</h3>
+                <ul>
+                    <li><strong>巅峰 longevity 历史第一：</strong>连续 20 个赛季保持顶级水准，从 18 岁到 40 岁始终处于联盟一线，出勤率与稳定性惊人。</li>
+                    <li><strong>历史总得分王：</strong>常规赛总得分超越贾巴尔位居历史第一，季后赛总得分亦为历史第一，数据累积无人能及。</li>
+                    <li><strong>历史级组织能力：</strong>前锋位置上历史最强的传球手，生涯场均 7.4 助攻，视野与传球精度堪比顶级控卫。</li>
+                    <li><strong>全面性天花板：</strong>场均 27+7+7 持续 20 年，得分、篮板、助攻、防守均无短板，是史上最全能的球员。</li>
+                    <li><strong>带队下限极高：</strong>10 次进入总决赛，无论队友配置如何都能将球队带入争冠行列，兜底能力历史顶级。</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Chat (inline) -->
+        <div class="chat-section">
+            <div class="chat-header">
+                <div class="chat-avatar">AI</div>
+                <div class="chat-header-info">
+                    <h3>篮球数据助手</h3>
+                    <p>随时为你解答关于乔丹、科比、詹姆斯的数据问题</p>
+                </div>
+            </div>
+            <div class="chat-body" id="chatBody">
+                <div class="chat-message bot">你好！我是你的 NBA 数据助手。你可以问我关于乔丹、科比、詹姆斯的任何数据问题，比如 "谁得分能力最强？"、"常规赛和季后赛对比" 等。</div>
+            </div>
+            <div class="quick-questions">
+                <button class="quick-q" onclick="askQuestion('谁是历史最强球员？')">谁是历史最强球员？</button>
+                <button class="quick-q" onclick="askQuestion('谁是历史得分王？')">谁是历史得分王？</button>
+                <button class="quick-q" onclick="askQuestion('谁总冠军最多？')">谁总冠军最多？</button>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" class="chat-input" id="chatInput" placeholder="输入你的问题..." onkeypress="if(event.key==='Enter')sendQuestion()">
+                <button class="chat-send" onclick="sendQuestion()">→</button>
+            </div>
+        </div>
+
+        <div class="page-footer">NBA 传奇球星数据中心 · 数据仅供参考</div>
+    </div>
+
+    <script>
+        const players = {
+            jordan: {
+                name: '迈克尔·乔丹', enName: 'Michael Jordan', nickname: '飞人 / GOAT', color: '#c8102e',
+                regular: { ppg: 30.1, rpg: 6.2, apg: 5.3, spg: 2.3, bpg: 0.8, fg: 49.7, games: 1072, minutes: 38.3, fta: 8.2, ft: 83.5 },
+                playoff: { ppg: 33.4, rpg: 6.4, apg: 5.7, spg: 2.1, bpg: 0.9, fg: 48.7, games: 179, minutes: 41.8, fta: 9.9, ft: 82.8 },
+                honors: ['6次总冠军','6次FMVP','5次MVP','14次全明星','10次得分王','1次DPOY','9次防守一阵','10次一阵','最佳新秀','名人堂'],
+                yearly: [
+                    { year: '1984-85', age: 21, team: '公牛', games: 82, mpg: 38.3, ppg: 28.2, rpg: 6.5, apg: 5.9, spg: 2.4, bpg: 0.8, fg: 51.5 },
+                    { year: '1985-86', age: 22, team: '公牛', games: 18, mpg: 25.1, ppg: 22.7, rpg: 3.6, apg: 2.9, spg: 2.1, bpg: 1.2, fg: 45.7 },
+                    { year: '1986-87', age: 23, team: '公牛', games: 82, mpg: 40.0, ppg: 37.1, rpg: 4.6, apg: 4.9, spg: 2.9, bpg: 1.5, fg: 48.2 },
+                    { year: '1987-88', age: 24, team: '公牛', games: 82, mpg: 40.4, ppg: 35.0, rpg: 5.5, apg: 5.9, spg: 3.2, bpg: 1.6, fg: 53.5 },
+                    { year: '1988-89', age: 25, team: '公牛', games: 81, mpg: 40.2, ppg: 32.5, rpg: 8.0, apg: 8.0, spg: 2.9, bpg: 0.8, fg: 53.8 },
+                    { year: '1989-90', age: 26, team: '公牛', games: 82, mpg: 39.0, ppg: 33.6, rpg: 6.9, apg: 6.3, spg: 2.8, bpg: 0.7, fg: 52.6 },
+                    { year: '1990-91', age: 27, team: '公牛', games: 82, mpg: 37.0, ppg: 31.5, rpg: 6.0, apg: 5.5, spg: 2.7, bpg: 1.0, fg: 53.9 },
+                    { year: '1991-92', age: 28, team: '公牛', games: 80, mpg: 38.8, ppg: 30.1, rpg: 6.4, apg: 6.1, spg: 2.3, bpg: 0.9, fg: 51.9 },
+                    { year: '1992-93', age: 29, team: '公牛', games: 78, mpg: 39.3, ppg: 32.6, rpg: 6.7, apg: 5.5, spg: 2.8, bpg: 0.8, fg: 49.5 },
+                    { year: '1994-95', age: 31, team: '公牛', games: 17, mpg: 39.3, ppg: 26.9, rpg: 6.9, apg: 5.3, spg: 1.8, bpg: 0.8, fg: 41.1 },
+                    { year: '1995-96', age: 32, team: '公牛', games: 82, mpg: 37.7, ppg: 30.4, rpg: 6.6, apg: 4.3, spg: 2.2, bpg: 0.5, fg: 49.5 },
+                    { year: '1996-97', age: 33, team: '公牛', games: 82, mpg: 37.9, ppg: 29.6, rpg: 5.9, apg: 4.3, spg: 1.7, bpg: 0.5, fg: 48.6 },
+                    { year: '1997-98', age: 34, team: '公牛', games: 82, mpg: 38.8, ppg: 28.7, rpg: 5.8, apg: 3.5, spg: 1.7, bpg: 0.5, fg: 46.5 },
+                    { year: '2001-02', age: 38, team: '奇才', games: 60, mpg: 34.9, ppg: 22.9, rpg: 5.7, apg: 5.2, spg: 1.4, bpg: 0.4, fg: 41.6 },
+                    { year: '2002-03', age: 39, team: '奇才', games: 82, mpg: 37.0, ppg: 20.0, rpg: 6.1, apg: 3.8, spg: 1.5, bpg: 0.5, fg: 44.5 },
+                ]
+            },
+            kobe: {
+                name: '科比·布莱恩特', enName: 'Kobe Bryant', nickname: '黑曼巴', color: '#552583',
+                regular: { ppg: 25.0, rpg: 5.2, apg: 4.7, spg: 1.4, bpg: 0.5, fg: 44.7, games: 1346, minutes: 36.1, fta: 7.4, ft: 83.7 },
+                playoff: { ppg: 25.6, rpg: 5.1, apg: 4.7, spg: 1.4, bpg: 0.7, fg: 44.8, games: 220, minutes: 39.3, fta: 7.2, ft: 81.6 },
+                honors: ['5次总冠军','2次FMVP','1次MVP','18次全明星','2次得分王','9次防守一阵','11次一阵','名人堂'],
+                yearly: [
+                    { year: '1996-97', age: 18, team: '湖人', games: 71, mpg: 15.5, ppg: 7.6, rpg: 1.9, apg: 1.3, spg: 0.7, bpg: 0.3, fg: 41.7 },
+                    { year: '1997-98', age: 19, team: '湖人', games: 79, mpg: 26.0, ppg: 15.4, rpg: 3.1, apg: 2.5, spg: 0.9, bpg: 0.5, fg: 42.8 },
+                    { year: '1998-99', age: 20, team: '湖人', games: 50, mpg: 37.9, ppg: 19.9, rpg: 5.3, apg: 3.8, spg: 1.4, bpg: 1.0, fg: 46.5 },
+                    { year: '1999-00', age: 21, team: '湖人', games: 66, mpg: 38.2, ppg: 22.5, rpg: 6.3, apg: 4.9, spg: 1.6, bpg: 0.9, fg: 46.8 },
+                    { year: '2000-01', age: 22, team: '湖人', games: 68, mpg: 40.9, ppg: 28.5, rpg: 5.9, apg: 5.0, spg: 1.7, bpg: 0.6, fg: 46.4 },
+                    { year: '2001-02', age: 23, team: '湖人', games: 80, mpg: 38.3, ppg: 25.2, rpg: 5.5, apg: 5.5, spg: 1.5, bpg: 0.4, fg: 46.9 },
+                    { year: '2002-03', age: 24, team: '湖人', games: 82, mpg: 41.5, ppg: 30.0, rpg: 6.9, apg: 5.9, spg: 2.2, bpg: 0.8, fg: 45.1 },
+                    { year: '2003-04', age: 25, team: '湖人', games: 65, mpg: 37.6, ppg: 24.0, rpg: 5.5, apg: 5.1, spg: 1.7, bpg: 0.4, fg: 43.8 },
+                    { year: '2004-05', age: 26, team: '湖人', games: 66, mpg: 40.7, ppg: 27.6, rpg: 5.3, apg: 6.0, spg: 1.3, bpg: 0.8, fg: 43.3 },
+                    { year: '2005-06', age: 27, team: '湖人', games: 80, mpg: 41.0, ppg: 35.4, rpg: 5.3, apg: 4.5, spg: 1.8, bpg: 0.4, fg: 45.0 },
+                    { year: '2006-07', age: 28, team: '湖人', games: 77, mpg: 40.8, ppg: 31.6, rpg: 5.7, apg: 5.4, spg: 1.4, bpg: 0.5, fg: 46.3 },
+                    { year: '2007-08', age: 29, team: '湖人', games: 82, mpg: 38.9, ppg: 28.3, rpg: 6.3, apg: 5.4, spg: 1.8, bpg: 0.5, fg: 45.9 },
+                    { year: '2008-09', age: 30, team: '湖人', games: 82, mpg: 36.1, ppg: 26.8, rpg: 5.2, apg: 4.9, spg: 1.5, bpg: 0.5, fg: 46.7 },
+                    { year: '2009-10', age: 31, team: '湖人', games: 73, mpg: 38.8, ppg: 27.0, rpg: 5.4, apg: 5.0, spg: 1.5, bpg: 0.3, fg: 45.6 },
+                    { year: '2010-11', age: 32, team: '湖人', games: 82, mpg: 33.9, ppg: 25.3, rpg: 5.1, apg: 4.7, spg: 1.2, bpg: 0.1, fg: 45.1 },
+                    { year: '2011-12', age: 33, team: '湖人', games: 58, mpg: 38.5, ppg: 27.9, rpg: 5.4, apg: 4.6, spg: 1.2, bpg: 0.3, fg: 43.0 },
+                    { year: '2012-13', age: 34, team: '湖人', games: 78, mpg: 38.6, ppg: 27.3, rpg: 5.6, apg: 6.0, spg: 1.4, bpg: 0.3, fg: 46.3 },
+                    { year: '2013-14', age: 35, team: '湖人', games: 6, mpg: 29.5, ppg: 13.8, rpg: 4.3, apg: 6.3, spg: 0.3, bpg: 0.2, fg: 42.5 },
+                    { year: '2014-15', age: 36, team: '湖人', games: 35, mpg: 34.5, ppg: 22.3, rpg: 5.7, apg: 5.6, spg: 1.3, bpg: 0.2, fg: 37.3 },
+                    { year: '2015-16', age: 37, team: '湖人', games: 66, mpg: 28.2, ppg: 17.6, rpg: 3.7, apg: 2.8, spg: 0.9, bpg: 0.2, fg: 35.8 },
+                ]
+            },
+            lebron: {
+                name: '勒布朗·詹姆斯', enName: 'LeBron James', nickname: '小皇帝 / 国王', color: '#fdbb30',
+                regular: { ppg: 27.1, rpg: 7.5, apg: 7.4, spg: 1.5, bpg: 0.7, fg: 50.6, games: 1562, minutes: 37.7, fta: 7.7, ft: 73.6 },
+                playoff: { ppg: 28.5, rpg: 9.0, apg: 7.2, spg: 1.7, bpg: 1.0, fg: 49.5, games: 287, minutes: 41.3, fta: 8.7, ft: 74.1 },
+                honors: ['4次总冠军','4次FMVP','4次MVP','20次全明星','1次得分王','5次防守一阵','13次一阵','最佳新秀','历史得分王'],
+                yearly: [
+                    { year: '2003-04', age: 19, team: '骑士', games: 79, mpg: 39.5, ppg: 20.9, rpg: 5.5, apg: 5.9, spg: 1.6, bpg: 0.7, fg: 41.7 },
+                    { year: '2004-05', age: 20, team: '骑士', games: 80, mpg: 42.4, ppg: 27.2, rpg: 7.4, apg: 7.2, spg: 2.2, bpg: 0.7, fg: 47.2 },
+                    { year: '2005-06', age: 21, team: '骑士', games: 79, mpg: 42.5, ppg: 31.4, rpg: 7.0, apg: 6.6, spg: 1.6, bpg: 0.8, fg: 48.0 },
+                    { year: '2006-07', age: 22, team: '骑士', games: 78, mpg: 40.9, ppg: 27.3, rpg: 6.7, apg: 6.0, spg: 1.6, bpg: 0.7, fg: 47.6 },
+                    { year: '2007-08', age: 23, team: '骑士', games: 75, mpg: 40.4, ppg: 30.0, rpg: 7.9, apg: 7.2, spg: 1.8, bpg: 1.1, fg: 48.4 },
+                    { year: '2008-09', age: 24, team: '骑士', games: 81, mpg: 37.7, ppg: 28.4, rpg: 7.6, apg: 7.2, spg: 1.7, bpg: 1.1, fg: 48.9 },
+                    { year: '2009-10', age: 25, team: '骑士', games: 76, mpg: 39.0, ppg: 29.7, rpg: 7.3, apg: 8.6, spg: 1.6, bpg: 1.0, fg: 50.3 },
+                    { year: '2010-11', age: 26, team: '热火', games: 79, mpg: 38.8, ppg: 26.7, rpg: 7.5, apg: 7.0, spg: 1.6, bpg: 0.6, fg: 51.0 },
+                    { year: '2011-12', age: 27, team: '热火', games: 62, mpg: 37.5, ppg: 27.1, rpg: 7.9, apg: 6.2, spg: 1.9, bpg: 0.8, fg: 53.1 },
+                    { year: '2012-13', age: 28, team: '热火', games: 76, mpg: 37.9, ppg: 26.8, rpg: 8.0, apg: 7.3, spg: 1.7, bpg: 0.9, fg: 56.5 },
+                    { year: '2013-14', age: 29, team: '热火', games: 77, mpg: 37.7, ppg: 27.1, rpg: 6.9, apg: 6.3, spg: 1.6, bpg: 0.3, fg: 56.7 },
+                    { year: '2014-15', age: 30, team: '骑士', games: 69, mpg: 36.1, ppg: 25.3, rpg: 6.0, apg: 7.4, spg: 1.6, bpg: 0.7, fg: 48.8 },
+                    { year: '2015-16', age: 31, team: '骑士', games: 76, mpg: 35.6, ppg: 25.3, rpg: 7.4, apg: 6.8, spg: 1.4, bpg: 0.6, fg: 52.0 },
+                    { year: '2016-17', age: 32, team: '骑士', games: 74, mpg: 37.8, ppg: 26.4, rpg: 8.6, apg: 8.7, spg: 1.2, bpg: 0.6, fg: 54.8 },
+                    { year: '2017-18', age: 33, team: '骑士', games: 82, mpg: 36.9, ppg: 27.5, rpg: 8.6, apg: 9.1, spg: 1.4, bpg: 0.9, fg: 54.2 },
+                    { year: '2018-19', age: 34, team: '湖人', games: 55, mpg: 35.2, ppg: 27.4, rpg: 8.5, apg: 8.3, spg: 1.3, bpg: 0.6, fg: 51.0 },
+                    { year: '2019-20', age: 35, team: '湖人', games: 67, mpg: 34.6, ppg: 25.3, rpg: 7.8, apg: 10.2, spg: 1.2, bpg: 0.5, fg: 49.3 },
+                    { year: '2020-21', age: 36, team: '湖人', games: 45, mpg: 33.4, ppg: 25.0, rpg: 7.7, apg: 7.8, spg: 1.1, bpg: 0.6, fg: 51.3 },
+                    { year: '2021-22', age: 37, team: '湖人', games: 56, mpg: 37.2, ppg: 30.3, rpg: 8.2, apg: 6.2, spg: 1.3, bpg: 1.1, fg: 52.4 },
+                    { year: '2022-23', age: 38, team: '湖人', games: 55, mpg: 35.5, ppg: 28.9, rpg: 8.3, apg: 6.8, spg: 0.9, bpg: 0.6, fg: 50.0 },
+                    { year: '2023-24', age: 39, team: '湖人', games: 71, mpg: 35.3, ppg: 25.7, rpg: 7.3, apg: 8.3, spg: 1.3, bpg: 0.5, fg: 54.0 },
+                    { year: '2024-25', age: 40, team: '湖人', games: 70, mpg: 34.9, ppg: 24.5, rpg: 7.8, apg: 8.2, spg: 1.0, bpg: 0.5, fg: 52.0 },
+                ]
+            }
+        };
+
+        let currentMode = 'regular';
+        let selectedPlayers = ['jordan','kobe','lebron'];
+
+        function renderPlayers() {
+            const grid = document.getElementById('playersGrid');
+            const expanded = new Set();
+            document.querySelectorAll('.yearly-table-wrap.open').forEach(el => {
+                const k = el.id.replace('yearly-', '');
+                if (k) expanded.add(k);
+            });
+
+            const dkey = currentMode;
+            let html = '';
+
+            Object.keys(players).forEach(key => {
+                const p = players[key]; const d = p[dkey]; const sel = selectedPlayers.includes(key);
+                const yearsHtml = p.yearly.map(y => `
+                    <tr>
+                        <td>${y.year}</td><td>${y.age}</td><td>${y.team}</td><td>${y.games}</td>
+                        <td>${y.mpg}</td><td>${y.ppg}</td><td>${y.rpg}</td><td>${y.apg}</td>
+                        <td>${y.spg}</td><td>${y.bpg}</td><td>${y.fg}%</td>
+                    </tr>
+                `).join('');
+
+                html += `
+                    <div class="player-card ${key} ${sel?'selected':''}">
+                        <div onclick="togglePlayer('${key}')" style="cursor:pointer;">
+                            <div class="player-header">
+                                <div class="player-avatar">${p.name[0]}</div>
+                                <div class="player-info">
+                                    <h2>${p.name}</h2>
+                                    <span>${p.enName} · ${p.nickname}</span>
+                                </div>
+                            </div>
+                            <div class="stats-grid">
+                                <div class="stat-item"><div class="stat-value">${d.ppg}</div><div class="stat-label">场均得分</div></div>
+                                <div class="stat-item"><div class="stat-value">${d.rpg}</div><div class="stat-label">场均篮板</div></div>
+                                <div class="stat-item"><div class="stat-value">${d.apg}</div><div class="stat-label">场均助攻</div></div>
+                                <div class="stat-item"><div class="stat-value">${d.spg}</div><div class="stat-label">场均抢断</div></div>
+                                <div class="stat-item"><div class="stat-value">${d.bpg}</div><div class="stat-label">场均盖帽</div></div>
+                                <div class="stat-item"><div class="stat-value">${d.fg}%</div><div class="stat-label">投篮命中率</div></div>
+                            </div>
+                            <div class="honors-section">
+                                <div class="honors-title">生涯荣誉</div>
+                                <div class="honors-list">${p.honors.map(h=>`<span class="honor-tag">${h}</span>`).join('')}</div>
+                            </div>
+                        </div>
+                        <button class="yearly-btn" onclick="toggleYearly('${key}',this)">${expanded.has(key)?'▲ 收起逐年数据':'📊 查看逐年数据'}</button>
+                        <div class="yearly-table-wrap ${expanded.has(key)?'open':''}" id="yearly-${key}">
+                            <div style="max-height:350px;overflow:auto;border-radius:8px;">
+                                <table class="yearly-table">
+                                    <thead>
+                                        <tr>
+                                            <th>赛季</th><th>年龄</th><th>球队</th><th>场次</th><th>分钟</th>
+                                            <th>得分</th><th>篮板</th><th>助攻</th><th>抢断</th><th>盖帽</th><th>命中率</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${yearsHtml}
+                                        <tr class="career-row">
+                                            <td colspan="3">生涯平均</td>
+                                            <td>${d.games}</td><td>${d.minutes}</td>
+                                            <td>${d.ppg}</td><td>${d.rpg}</td><td>${d.apg}</td>
+                                            <td>${d.spg}</td><td>${d.bpg}</td><td>${d.fg}%</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            grid.innerHTML = html;
+        }
+
+        function toggleYearly(key, btn) {
+            const el = document.getElementById('yearly-'+key);
+            const open = el.classList.toggle('open');
+            btn.textContent = open ? '▲ 收起逐年数据' : '📊 查看逐年数据';
+        }
+
+        function renderCompareSelect() {
+            const c = document.getElementById('compareSelect');
+            let html = '';
+            Object.keys(players).forEach(key => {
+                const checked = selectedPlayers.includes(key);
+                html += `<label class="compare-checkbox ${checked?'checked':''}">
+                    <input type="checkbox" ${checked?'checked':''} onchange="togglePlayer('${key}')">
+                    <span class="checkmark"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5L4 7L8 3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span>${players[key].name}</span>
+                </label>`;
+            });
+            c.innerHTML = html;
+        }
+
+        function togglePlayer(key) {
+            if (selectedPlayers.includes(key)) {
+                if (selectedPlayers.length > 1) selectedPlayers = selectedPlayers.filter(p=>p!==key);
+            } else selectedPlayers.push(key);
+            renderPlayers();
+            renderCompareSelect();
+            updateComparison();
+        }
+
+        function switchMode(mode, btn) {
+            currentMode = mode;
+            document.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active'));
+            btn.classList.add('active');
+            renderPlayers();
+            updateComparison();
+        }
+
+        function switchTab(tab, el) {
+            document.querySelectorAll('.muji-tab').forEach(t=>t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById(tab+'-tab').classList.add('active');
+            if(tab==='chart') drawBarChart();
+            if(tab==='radar') drawRadarChart();
+        }
+
+        function updateComparison() {
+            drawBarChart(); renderTable(); drawRadarChart();
+        }
+
+        function drawBarChart() {
+            const canvas = document.getElementById('barChart');
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio||1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width*dpr; canvas.height = rect.height*dpr;
+            ctx.scale(dpr,dpr);
+            const w=rect.width, h=rect.height;
+            const pad={top:48,right:24,bottom:64,left:56};
+            const cw=w-pad.left-pad.right, ch=h-pad.top-pad.bottom;
+            ctx.clearRect(0,0,w,h);
+            const stats=['ppg','rpg','apg','spg','bpg'];
+            const names=['得分','篮板','助攻','抢断','盖帽'];
+            const maxVal=35;
+
+            // Grid lines
+            ctx.strokeStyle='#e8e8ed'; ctx.lineWidth=1;
+            for(let i=0;i<=5;i++){
+                const y=pad.top+ch-(i/5)*ch;
+                ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(w-pad.right,y); ctx.stroke();
+                ctx.fillStyle='#86868b'; ctx.font='11px -apple-system, sans-serif'; ctx.textAlign='right';
+                ctx.fillText((i*maxVal/5).toFixed(1),pad.left-12,y+4);
+            }
+
+            const bgW=cw/stats.length, barW=bgW/(selectedPlayers.length+1);
+            stats.forEach((stat,i)=>{
+                const gx=pad.left+i*bgW+bgW/2;
+                selectedPlayers.forEach((pid,j)=>{
+                    const val=players[pid][currentMode][stat];
+                    const bh=(val/maxVal)*ch;
+                    const x=gx-(selectedPlayers.length*barW)/2+j*barW;
+                    const y=pad.top+ch-bh;
+                    const bw = Math.max(barW-6, 6);
+
+                    ctx.fillStyle=players[pid].color;
+                    ctx.globalAlpha=0.75;
+                    ctx.beginPath();
+                    ctx.roundRect(x, y, bw, bh, [6, 6, 0, 0]);
+                    ctx.fill();
+                    ctx.globalAlpha=1;
+
+                    ctx.fillStyle='#1d1d1f'; ctx.font='bold 11px -apple-system, sans-serif'; ctx.textAlign='center';
+                    ctx.fillText(val, x+bw/2, y-8);
+                });
+                ctx.fillStyle='#86868b'; ctx.font='12px -apple-system, sans-serif'; ctx.textAlign='center';
+                ctx.fillText(names[i], gx, h-24);
+            });
+
+            // Legend
+            const legendText = selectedPlayers.map(pid => ({
+                name: players[pid].name.split('·')[0],
+                color: players[pid].color
+            }));
+            const legendItemW = 90;
+            const totalLegendW = legendText.length * legendItemW;
+            let lx = Math.max(20, (w - totalLegendW) / 2 + 25);
+
+            legendText.forEach(item => {
+                ctx.fillStyle=item.color; ctx.globalAlpha=0.75;
+                ctx.fillRect(lx, 16, 12, 12);
+                ctx.globalAlpha=1;
+                ctx.fillStyle='#1d1d1f'; ctx.font='12px -apple-system, sans-serif'; ctx.textAlign='left';
+                ctx.fillText(item.name, lx+18, 26);
+                lx += legendItemW;
+            });
+        }
+
+        function drawRadarChart() {
+            const canvas = document.getElementById('radarChart');
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio||1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width*dpr; canvas.height = rect.height*dpr;
+            ctx.scale(dpr,dpr);
+            const w=rect.width, h=rect.height;
+            const cx=w/2, cy=h/2, rad=Math.min(w,h)/2-60;
+            ctx.clearRect(0,0,w,h);
+            const stats=[
+                {key:'ppg',max:35,name:'得分'},{key:'rpg',max:10,name:'篮板'},{key:'apg',max:10,name:'助攻'},
+                {key:'spg',max:3,name:'抢断'},{key:'bpg',max:1.5,name:'盖帽'},{key:'fg',max:55,name:'命中率'}
+            ];
+            const n=stats.length;
+
+            // Grid
+            for(let lv=1;lv<=5;lv++){
+                ctx.strokeStyle='#e8e8ed'; ctx.lineWidth=1; ctx.beginPath();
+                for(let i=0;i<n;i++){
+                    const a=(Math.PI*2/n)*i-Math.PI/2;
+                    const r=rad*(lv/5);
+                    const x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r;
+                    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+                }
+                ctx.closePath(); ctx.stroke();
+            }
+
+            // Axis lines
+            stats.forEach((stat,i)=>{
+                const a=(Math.PI*2/n)*i-Math.PI/2;
+                const x=cx+Math.cos(a)*rad, y=cy+Math.sin(a)*rad;
+                ctx.strokeStyle='#e8e8ed'; ctx.lineWidth=1; ctx.beginPath();
+                ctx.moveTo(cx,cy); ctx.lineTo(x,y); ctx.stroke();
+                const lx=cx+Math.cos(a)*(rad+28), ly=cy+Math.sin(a)*(rad+28);
+                ctx.fillStyle='#86868b'; ctx.font='12px -apple-system, sans-serif';
+                ctx.textAlign='center'; ctx.textBaseline='middle';
+                ctx.fillText(stat.name,lx,ly);
+            });
+
+            // Data polygons
+            const colors = ['#c8102e', '#552583', '#fdbb30'];
+            selectedPlayers.forEach((pid, idx)=>{
+                const p=players[pid]; const d=p[currentMode];
+                const color = colors[idx] || p.color;
+                ctx.strokeStyle=color; ctx.lineWidth=2; ctx.globalAlpha=0.85;
+                ctx.beginPath();
+                stats.forEach((stat,i)=>{
+                    const a=(Math.PI*2/n)*i-Math.PI/2;
+                    const r=rad*(d[stat.key]/stat.max);
+                    const x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r;
+                    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+                });
+                ctx.closePath();
+                ctx.globalAlpha=0.08; ctx.fillStyle=color; ctx.fill();
+                ctx.globalAlpha=0.85; ctx.stroke();
+
+                // Data points
+                ctx.globalAlpha=1;
+                stats.forEach((stat,i)=>{
+                    const a=(Math.PI*2/n)*i-Math.PI/2;
+                    const r=rad*(d[stat.key]/stat.max);
+                    ctx.beginPath();
+                    ctx.arc(cx+Math.cos(a)*r, cy+Math.sin(a)*r, 4, 0, Math.PI*2);
+                    ctx.fillStyle=color; ctx.fill();
+                    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+                });
+            });
+
+            // Legend
+            let lx=20;
+            selectedPlayers.forEach((pid, idx)=>{
+                const color = colors[idx] || players[pid].color;
+                ctx.fillStyle=color; ctx.globalAlpha=0.75;
+                ctx.fillRect(lx,16,12,12); ctx.globalAlpha=1;
+                ctx.fillStyle='#1d1d1f'; ctx.font='12px -apple-system, sans-serif'; ctx.textAlign='left';
+                ctx.fillText(players[pid].name.split('·')[0], lx+18, 26);
+                lx+=90;
+            });
+        }
+
+        function renderTable() {
+            const table = document.getElementById('compareTable');
+            const stats=[
+                {key:'ppg',name:'场均得分'},{key:'rpg',name:'场均篮板'},{key:'apg',name:'场均助攻'},
+                {key:'spg',name:'场均抢断'},{key:'bpg',name:'场均盖帽'},{key:'fg',name:'投篮命中率 (%)'},
+                {key:'games',name:'出场次数'},{key:'minutes',name:'场均时间'},{key:'ft',name:'罚球命中率 (%)'}
+            ];
+            let html='<thead><tr><th>数据项</th>';
+            selectedPlayers.forEach(pid=>html+=`<th>${players[pid].name}</th>`);
+            html+='</tr></thead><tbody>';
+            stats.forEach(stat=>{
+                html+=`<tr><td>${stat.name}</td>`;
+                let maxVal=-Infinity; let vals=[];
+                selectedPlayers.forEach(pid=>{
+                    const val=players[pid][currentMode][stat.key];
+                    vals.push(val); if(val>maxVal) maxVal=val;
+                });
+                selectedPlayers.forEach((pid,idx)=>{
+                    const val=vals[idx];
+                    const cls=(selectedPlayers.length>1 && val===maxVal)?'winner':'';
+                    html+=`<td class="${cls}">${val}</td>`;
+                });
+                html+='</tr>';
+            });
+            html+='</tbody>';
+            table.innerHTML=html;
+        }
+
+        // Chat
+        const chatBody=document.getElementById('chatBody');
+        const chatInput=document.getElementById('chatInput');
+        function addMessage(text,isUser){
+            const div=document.createElement('div');
+            div.className=`chat-message ${isUser?'user':'bot'}`;
+            div.textContent=text;
+            chatBody.appendChild(div);
+            chatBody.scrollTop=chatBody.scrollHeight;
+        }
+        function askQuestion(q){
+            addMessage(q,true);
+            setTimeout(()=>{ addMessage(generateAnswer(q),false); },500);
+        }
+        function sendQuestion(){
+            const q=chatInput.value.trim();
+            if(!q) return;
+            chatInput.value='';
+            askQuestion(q);
+        }
+        function generateAnswer(q){
+            const lower=q.toLowerCase();
+            if(lower.includes('最强')||lower.includes('goat')||lower.includes('历史最佳')){
+                return '综合冠军数、总决赛胜率、个人荣誉、数据统治力与文化影响力，迈克尔·乔丹是NBA历史最强球员（GOAT）。他6次总决赛6次夺冠且全部获得FMVP，10次得分王，常规赛场均30.1分、季后赛场均33.4分，且是唯一获得DPOY的后卫。虽然詹姆斯在 longevity 和总数据上更突出，科比在技术影响力上独树一帜，但乔丹的巅峰统治力与荣誉密度无可撼动。';
+            }
+            if(lower.includes('得分王')||lower.includes('历史得分')){
+                return '勒布朗·詹姆斯是NBA常规赛历史总得分王。但在场均得分方面，乔丹常规赛场均30.1分、季后赛33.4分都是三人中最高的。科比常规赛场均25.0分。如果是总得分：詹姆斯>科比>乔丹；如果是场均得分：乔丹>詹姆斯>科比。';
+            }
+            if(lower.includes('总冠军')||lower.includes('冠军')){
+                return '乔丹以6次总冠军领先（6次总决赛全胜），科比有5次总冠军，詹姆斯有4次总冠军。乔丹的总决赛胜率是100%，这是极为罕见的成就。';
+            }
+            if(lower.includes('fmvp')||lower.includes('总决赛mvp')){
+                return '乔丹6次FMVP，詹姆斯4次FMVP，科比2次FMVP。乔丹每次夺冠都获得了FMVP。';
+            }
+            if(lower.includes('mvp')){
+                return '乔丹5次常规赛MVP，詹姆斯4次，科比1次（2008年）。';
+            }
+            if(lower.includes('对比')&&lower.includes('得分')){
+                return `得分能力对比（${currentMode==='regular'?'常规赛':'季后赛'}）：\n乔丹 ${players.jordan[currentMode].ppg}分（历史级得分手，10届得分王）\n詹姆斯 ${players.lebron[currentMode].ppg}分（稳定性极佳，历史总得分王）\n科比 ${players.kobe[currentMode].ppg}分（技术全面，单场81分）`;
+            }
+            if(lower.includes('投篮')||lower.includes('命中率')){
+                return `投篮命中率（${currentMode==='regular'?'常规赛':'季后赛'}）：詹姆斯 ${players.lebron[currentMode].fg}% > 乔丹 ${players.jordan[currentMode].fg}% > 科比 ${players.kobe[currentMode].fg}%。詹姆斯作为锋线球员命中率最高，乔丹在后卫中效率惊人，科比以高难度投篮著称。`;
+            }
+            if(lower.includes('助攻')){
+                return `组织能力：詹姆斯 ${players.lebron[currentMode].apg}次 > 乔丹 ${players.jordan[currentMode].apg}次 > 科比 ${players.kobe[currentMode].apg}次。詹姆斯是历史级的组织者，经常担任球队主控。`;
+            }
+            if(lower.includes('篮板')){
+                return `篮板能力（${currentMode==='regular'?'常规赛':'季后赛'}）：詹姆斯 ${players.lebron[currentMode].rpg}个 > 乔丹 ${players.jordan[currentMode].rpg}个 > 科比 ${players.kobe[currentMode].rpg}个。詹姆斯凭借体型优势在篮板上领先。`;
+            }
+            if(lower.includes('防守')||lower.includes('抢断')||lower.includes('盖帽')){
+                return `防守数据（${currentMode==='regular'?'常规赛':'季后赛'}）：\n抢断：乔丹 ${players.jordan[currentMode].spg} > 詹姆斯 ${players.lebron[currentMode].spg} > 科比 ${players.kobe[currentMode].spg}\n盖帽：乔丹 ${players.jordan[currentMode].bpg} ≈ 詹姆斯 ${players.lebron[currentMode].bpg} > 科比 ${players.kobe[currentMode].bpg}\n乔丹是唯一获得过DPOY（最佳防守球员）的，且有9次防守一阵。`;
+            }
+            if(lower.includes('季后赛')||lower.includes('强度')){
+                return '季后赛是巨星的舞台！乔丹季后赛场均33.4分（历史第一），詹姆斯28.5分，科比25.6分。三人在季后赛数据相比常规赛都有所提升，尤其是乔丹，被称为"季后赛乔丹"。';
+            }
+            if(lower.includes('全面')||lower.includes('全能')){
+                return '全能程度：詹姆斯最为全面，场均27+7+7的数据持续20个赛季。乔丹是得分+防守的极致（30+6+5+2抢断）。科比技术最细腻，25+5+5基础上承担了最多高难度进攻。';
+            }
+            if(lower.includes('优势')||lower.includes('厉害')){
+                return '三人各有绝对优势：\n\n乔丹：总决赛6战6胜6FMVP，10次得分王，攻防一体天花板，GOAT。\n\n科比：技术最全面（脚步/投篮/背身无死角），曼巴精神影响一代人，9次防守一阵，单场81分。\n\n詹姆斯：巅峰 longevity 历史第一（20年顶级水准），历史总得分王，组织前锋天花板，带队下限极高（10次总决赛）。';
+            }
+            if(lower.includes('你好')||lower.includes('在吗')){
+                return '你好！我可以帮你查询和对比乔丹、科比、詹姆斯的各项数据，包括逐年数据、常规赛/季后赛表现、得分、篮板、助攻、命中率等维度，并给出明确的GOAT结论。请问你想了解什么？';
+            }
+            return '这是一个好问题！你可以尝试问我：\n1. 谁是历史最强球员？\n2. 谁是历史得分王？\n3. 谁的总冠军最多？\n4. 对比三人得分能力\n5. 谁的组织能力最强？\n6. 三人各自的优势是什么？\n7. 季后赛谁表现最好？';
+        }
+
+        renderPlayers();
+        renderCompareSelect();
+        updateComparison();
+        window.addEventListener('resize', updateComparison);
+    </script>
+</body>
+</html>
